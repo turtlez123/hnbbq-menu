@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', 'Noto Sans Khmer', 'Noto Sans SC', 'Noto Sans Thai', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans Khmer', 'Noto Sans SC', 'Noto Sans Thai', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #06070d;
+    color: #f1f5f9;
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: #06070d;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-price {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Gemini Neon + BBQ ember ambient motion */
+@keyframes neonGradientShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes ambientDrift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+    opacity: 0.72;
+  }
+}
+
+@keyframes emberBreath {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.62;
+    transform: scale(1.08);
+  }
+}
+
+.animate-neon-text {
+  background-size: 220% 220%;
+  animation: neonGradientShift 9s ease infinite;
+}
+
+.animate-ambient-drift {
+  animation: ambientDrift 14s ease-in-out infinite;
+}
+
+.animate-ember-breath {
+  animation: emberBreath 8s ease-in-out infinite;
+}
+
+/* Hide scrollbars cleanly for horizontal filter rails */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-neon-text,
+  .animate-ambient-drift,
+  .animate-ember-breath {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}

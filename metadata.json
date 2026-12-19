@@ -1,0 +1,6 @@
+{
+  "name": "សាច់អាំងបែបចិន — Chinese-Style BBQ Menu & Ordering",
+  "description": "Multilingual digital menu and instant Telegram/WhatsApp ordering app for សាច់អាំងបែបចិន Chinese-Style BBQ (Tel: 011 46 46 37, @HNSOCHAN) in 10 tourist languages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
