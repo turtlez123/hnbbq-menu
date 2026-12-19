@@ -8,14 +8,14 @@ import type { MenuItem } from '../types/menu';
  * Right column: items 27–52
  */
 const DRINK_IMAGE_OVERRIDES: Record<string, string> = {
-  'tiger-beer': '/images/menu/drink-beer-bottle.jpg',
-  'angkor-beer-bottle': '/images/menu/drink-beer-bottle.jpg',
-  'anchor-beer': '/images/menu/drink-beer-bottle.jpg',
-  'hanuman-beer': '/images/menu/drink-beer-mug.jpg',
-  'ganzberg-beer': '/images/menu/drink-beer-mug.jpg',
-  'cambodia-beer': '/images/menu/drink-beer-mug.jpg',
+  'tiger-beer': '/images/menu/drink-tiger-can.jpg',
+  'angkor-beer-bottle': '/images/menu/drink-angkor-bottle.jpg',
+  'anchor-beer': '/images/menu/drink-anchor-can.jpg',
+  'hanuman-beer': '/images/menu/drink-hanuman-can.jpg',
+  'ganzberg-beer': '/images/menu/drink-ganzberg-can.jpg',
+  'cambodia-beer': '/images/menu/drink-cambodia-can.jpg',
   'mineral-water': '/images/menu/drink-mineral-water.jpg',
-  'local-cola': '/images/menu/drink-iced-cola.jpg',
+  'local-cola': '/images/menu/drink-coca-cola-can.jpg',
   'sting-energy': '/images/menu/drink-red-energy.jpg',
   'lemon-tea': '/images/menu/drink-lemon-tea.jpg',
 };

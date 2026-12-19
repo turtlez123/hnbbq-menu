@@ -32,8 +32,9 @@ export const RESTAURANT_INFO = {
 
 export const ABA_PAY_INFO = {
   payeeName: 'CHHOEM VOEUN',
-  qrImagePath: '/aba-pay-qr.jpg',
-  qrDownloadFilename: 'aba-pay-qr-chhoem-voeun.jpg',
+  qrSvgPath: '/aba-pay-qr.svg',
+  qrDownloadPath: '/aba-pay-qr.png',
+  qrDownloadFilename: 'aba-pay-qr-chhoem-voeun.png',
 } as const;
 
 export const LANGUAGES: LanguageOption[] = [

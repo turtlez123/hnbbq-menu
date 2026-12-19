@@ -175,23 +175,51 @@ export function AbaPaySection({
             </div>
           </div>
 
-          {/* Crisp White Card with Real Deskewed ABA PAY / KHQR Image */}
-          <div className="flex flex-col items-center gap-3 rounded-2xl bg-white p-3 sm:p-4 shadow-[0_12px_32px_rgba(0,0,0,0.45)] ring-1 ring-white/80">
-            <img
-              src={ABA_PAY_INFO.qrImagePath}
-              alt={t.qrAltText}
-              loading="lazy"
-              decoding="async"
-              className="block w-full max-w-[300px] h-auto rounded-xl select-none"
-            />
-            <a
-              href={ABA_PAY_INFO.qrImagePath}
-              download={ABA_PAY_INFO.qrDownloadFilename}
-              className="inline-flex min-h-[44px] w-full max-w-[300px] items-center justify-center gap-2 rounded-xl bg-[#005e7c] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#004c65] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005e7c]"
-            >
-              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{t.saveQrButton}</span>
-            </a>
+          {/* Clean Designed ABA PAY / KHQR White Card with Generated Vector SVG */}
+          <div className="overflow-hidden rounded-2xl bg-white shadow-[0_14px_36px_rgba(0,0,0,0.48)] ring-1 ring-white/90">
+            {/* Tidy KHQR / ABA PAY Header */}
+            <div className="flex items-center justify-between gap-2 bg-[#005e7c] px-4 py-3 text-white">
+              <div className="flex items-baseline gap-1 font-display text-lg font-extrabold tracking-tight">
+                <span>ABA</span>
+                <span aria-hidden="true" className="text-[#ef4444]">
+                  &apos;
+                </span>
+                <span className="font-bold text-cyan-200">PAY</span>
+              </div>
+              <span className="rounded-md bg-[#e1232e] px-2.5 py-0.5 font-display text-xs font-extrabold tracking-widest text-white">
+                KHQR
+              </span>
+            </div>
+
+            {/* Generated QR (large & centered on pure white) + Payee Name + Save/Download PNG */}
+            <div className="flex flex-col items-center px-4 pt-4 pb-4 sm:px-5 sm:pt-5 sm:pb-5">
+              <img
+                src={ABA_PAY_INFO.qrSvgPath}
+                alt={t.qrAltText}
+                width={1037}
+                height={1037}
+                decoding="async"
+                className="block w-full max-w-[272px] aspect-square h-auto select-none"
+              />
+
+              <div className="mt-3 w-full border-t border-slate-200/90 pt-3 text-center">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
+                  {t.payeeLabel}
+                </p>
+                <p className="mt-0.5 font-display text-lg font-extrabold tracking-wide text-slate-900">
+                  {ABA_PAY_INFO.payeeName}
+                </p>
+              </div>
+
+              <a
+                href={ABA_PAY_INFO.qrDownloadPath}
+                download={ABA_PAY_INFO.qrDownloadFilename}
+                className="mt-3.5 inline-flex min-h-[44px] w-full max-w-[280px] items-center justify-center gap-2 rounded-xl bg-[#005e7c] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#004c65] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#005e7c]"
+              >
+                <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.saveQrButton}</span>
+              </a>
+            </div>
           </div>
 
           {/* Short Numbered Instructions (1-4) */}
