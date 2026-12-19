@@ -1,10 +1,21 @@
-import { RESTAURANT_INFO } from '../data/translations';
-import type { LanguageCode, MenuItem, OrderDetails, UiTranslation } from '../types/menu';
+import {
+  RESTAURANT_INFO,
+  SPICE_LEVEL_ICONS,
+  UI_TRANSLATIONS,
+} from '../data/translations';
+import type {
+  LanguageCode,
+  MenuItem,
+  OrderDetails,
+  SpiceLevel,
+  UiTranslation,
+} from '../types/menu';
 
 export interface SelectedLineItem {
   item: MenuItem;
   quantity: number;
   lineTotalCents: number;
+  spiceOverride?: SpiceLevel;
 }
 
 export function priceToCents(priceUsd: number): number {
@@ -19,28 +30,46 @@ export function formatUsd(priceUsd: number): string {
   return `$${(Math.round(priceUsd * 100) / 100).toFixed(2)}`;
 }
 
+export function formatSpiceForKitchen(
+  level: SpiceLevel,
+  lang: LanguageCode
+): string {
+  const enLabel = UI_TRANSLATIONS.en.spiceLevels[level];
+  const icon = SPICE_LEVEL_ICONS[level];
+  if (lang === 'en') {
+    return `${enLabel} (${icon})`;
+  }
+  const localizedLabel = UI_TRANSLATIONS[lang].spiceLevels[level];
+  return `${enLabel} (${icon}) [${localizedLabel}]`;
+}
+
 export function buildOrderMessage(params: {
   selectedItems: SelectedLineItem[];
   totalCents: number;
+  tableSpice: SpiceLevel;
   details: OrderDetails;
   lang: LanguageCode;
   t: UiTranslation;
 }): string {
-  const { selectedItems, totalCents, details, lang, t } = params;
+  const { selectedItems, totalCents, tableSpice, details, lang, t } = params;
 
   const lines: string[] = [
     t.orderMsgHeader,
     `Tel: ${RESTAURANT_INFO.phoneDisplay} | Telegram: ${RESTAURANT_INFO.telegramHandle}`,
+    `Table Spice Level: ${formatSpiceForKitchen(tableSpice, lang)}`,
     '------------------------------',
     `${t.orderMsgItems}:`,
   ];
 
-  for (const { item, quantity, lineTotalCents } of selectedItems) {
+  for (const { item, quantity, lineTotalCents, spiceOverride } of selectedItems) {
     const displayName = item.names[lang];
     const staffLabel =
       displayName !== item.originalName ? ` (${item.originalName})` : '';
+    const overrideSuffix = spiceOverride
+      ? ` | Spice: ${formatSpiceForKitchen(spiceOverride, lang)}`
+      : '';
     lines.push(
-      `${quantity} x ${displayName}${staffLabel} — ${formatUsd(item.priceUsd)} = ${formatUsdFromCents(lineTotalCents)}`
+      `${quantity} x ${displayName}${staffLabel} — ${formatUsd(item.priceUsd)} = ${formatUsdFromCents(lineTotalCents)}${overrideSuffix}`
     );
   }
 

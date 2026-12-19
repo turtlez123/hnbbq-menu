@@ -740,6 +740,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'mains_hot',
     originalName: '香辣烤鱼一份',
     priceUsd: 15.0,
+    isSpicy: true,
     names: {
       en: 'Spicy Grilled Whole Fish (1 portion)',
       km: 'ត្រីដុតហឹរពិសេស (១ ឈុត)',
@@ -758,6 +759,7 @@ export const MENU_ITEMS: MenuItem[] = [
     category: 'mains_hot',
     originalName: '香辣田螺一份',
     priceUsd: 5.0,
+    isSpicy: true,
     names: {
       en: 'Spicy Stir-Fried River Snails (1 portion)',
       km: 'ខ្យងស្រែឆាហឹរ (១ ចាន)',

@@ -26,6 +26,13 @@ export interface LanguageOption {
   englishName: string;
 }
 
+export type SpiceLevel =
+  | 'no_chili'
+  | 'mild'
+  | 'medium'
+  | 'hot'
+  | 'extra_hot';
+
 export interface MenuItem {
   id: string;
   category: Exclude<CategoryId, 'all'>;
@@ -33,6 +40,8 @@ export interface MenuItem {
   originalName: string;
   /** Exact price in USD as shown on the photo */
   priceUsd: number;
+  /** True only for dishes inherently chili/spicy in their printed name/recipe */
+  isSpicy?: boolean;
   /** Menu item translated into all 10 tourist languages */
   names: Record<LanguageCode, string>;
 }
@@ -88,5 +97,12 @@ export interface UiTranslation {
   orderMsgNotes: string;
   decreaseQty: string;
   increaseQty: string;
+  tableSpiceLabel: string;
+  itemSpiceLabel: string;
+  sameAsTable: string;
+  changeSpice: string;
+  resetSpice: string;
+  spicyWarning: string;
+  spiceLevels: Record<SpiceLevel, string>;
   categories: Record<CategoryId, string>;
 }

@@ -12,11 +12,13 @@ import {
 } from './components/LanguageSwitcher';
 import { MenuItemCard } from './components/MenuItemCard';
 import { OrderSummaryPanel } from './components/OrderSummaryPanel';
+import { TableSpiceSelector } from './components/SpiceSelector';
 import { StickyBottomBar } from './components/StickyBottomBar';
 import { MENU_ITEMS } from './data/menuItems';
 import {
   LANGUAGES,
   RESTAURANT_INFO,
+  SPICE_LEVEL_ORDER,
   UI_TRANSLATIONS,
 } from './data/translations';
 import type {
@@ -24,6 +26,7 @@ import type {
   LanguageCode,
   MenuItem,
   OrderDetails,
+  SpiceLevel,
 } from './types/menu';
 import { priceToCents, type SelectedLineItem } from './utils/orderFormat';
 
@@ -31,6 +34,8 @@ const STORAGE_KEYS = {
   lang: 'bbq_menu_lang_v1',
   quantities: 'bbq_menu_quantities_v1',
   details: 'bbq_menu_order_details_v1',
+  tableSpice: 'bbq_menu_table_spice_v1',
+  itemSpices: 'bbq_menu_item_spices_v1',
 } as const;
 
 const CATEGORY_ORDER: CategoryId[] = [
@@ -97,10 +102,48 @@ function loadSavedDetails(): OrderDetails {
   }
 }
 
+function loadSavedTableSpice(): SpiceLevel {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEYS.tableSpice);
+    if (saved && SPICE_LEVEL_ORDER.includes(saved as SpiceLevel)) {
+      return saved as SpiceLevel;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'medium';
+}
+
+function loadSavedItemSpices(): Record<string, SpiceLevel> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.itemSpices);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const validIds = new Set(MENU_ITEMS.map((item) => item.id));
+    const clean: Record<string, SpiceLevel> = {};
+    for (const [id, val] of Object.entries(parsed)) {
+      if (
+        validIds.has(id) &&
+        typeof val === 'string' &&
+        SPICE_LEVEL_ORDER.includes(val as SpiceLevel)
+      ) {
+        clean[id] = val as SpiceLevel;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
 export default function App() {
   const [lang, setLang] = useState<LanguageCode>(loadSavedLanguage);
   const [quantities, setQuantities] = useState<Record<string, number>>(loadSavedQuantities);
   const [details, setDetails] = useState<OrderDetails>(loadSavedDetails);
+  const [tableSpice, setTableSpice] = useState<SpiceLevel>(loadSavedTableSpice);
+  const [itemSpiceOverrides, setItemSpiceOverrides] = useState<
+    Record<string, SpiceLevel>
+  >(loadSavedItemSpices);
   const [activeCategory, setActiveCategory] = useState<CategoryId>('all');
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -136,6 +179,25 @@ export default function App() {
     }
   }, [details]);
 
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.tableSpice, tableSpice);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [tableSpice]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEYS.itemSpices,
+        JSON.stringify(itemSpiceOverrides)
+      );
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [itemSpiceOverrides]);
+
   // Lock background scroll and allow Escape to close mobile order sheet
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -164,14 +226,37 @@ export default function App() {
       if (current <= 1) {
         const next = { ...prev };
         delete next[id];
+        setItemSpiceOverrides((prevOverrides) => {
+          if (!(id in prevOverrides)) return prevOverrides;
+          const nextOverrides = { ...prevOverrides };
+          delete nextOverrides[id];
+          return nextOverrides;
+        });
         return next;
       }
       return { ...prev, [id]: current - 1 };
     });
   }
 
+  function handleChangeItemSpice(id: string, level: SpiceLevel | null) {
+    setItemSpiceOverrides((prev) => {
+      if (level === null) {
+        if (!(id in prev)) return prev;
+        const next = { ...prev };
+        delete next[id];
+        return next;
+      }
+      return { ...prev, [id]: level };
+    });
+  }
+
+  function handleClearItemSpice(id: string) {
+    handleChangeItemSpice(id, null);
+  }
+
   function handleClearOrder() {
     setQuantities({});
+    setItemSpiceOverrides({});
     setSelectedOnly(false);
   }
 
@@ -197,14 +282,19 @@ export default function App() {
       const qty = quantities[item.id] ?? 0;
       if (qty > 0) {
         const lineTotalCents = priceToCents(item.priceUsd) * qty;
-        items.push({ item, quantity: qty, lineTotalCents });
+        items.push({
+          item,
+          quantity: qty,
+          lineTotalCents,
+          spiceOverride: itemSpiceOverrides[item.id],
+        });
         count += qty;
         cents += lineTotalCents;
       }
     }
 
     return { selectedItems: items, totalCount: count, totalCents: cents };
-  }, [quantities]);
+  }, [itemSpiceOverrides, quantities]);
 
   // Filter menu items across category, selected-only toggle, and multilingual search
   const filteredItems = useMemo(() => {
@@ -383,6 +473,15 @@ export default function App() {
                 ariaLabel={t.languageLabel}
               />
             </div>
+
+            {/* Whole-Table Spice Level Selector */}
+            <div className="border-t border-white/[0.08] pt-4">
+              <TableSpiceSelector
+                value={tableSpice}
+                onChange={setTableSpice}
+                t={t}
+              />
+            </div>
           </div>
         </section>
 
@@ -514,9 +613,11 @@ export default function App() {
                           item={item}
                           lang={lang}
                           quantity={quantities[item.id] ?? 0}
+                          spiceOverride={itemSpiceOverrides[item.id]}
                           t={t}
                           onIncrement={handleIncrement}
                           onDecrement={handleDecrement}
+                          onChangeSpice={handleChangeItemSpice}
                         />
                       ))}
                     </div>
@@ -531,9 +632,11 @@ export default function App() {
                     item={item}
                     lang={lang}
                     quantity={quantities[item.id] ?? 0}
+                    spiceOverride={itemSpiceOverrides[item.id]}
                     t={t}
                     onIncrement={handleIncrement}
                     onDecrement={handleDecrement}
+                    onChangeSpice={handleChangeItemSpice}
                   />
                 ))}
               </div>
@@ -551,10 +654,13 @@ export default function App() {
                 selectedItems={selectedItems}
                 totalCount={totalCount}
                 totalCents={totalCents}
+                tableSpice={tableSpice}
                 details={details}
                 lang={lang}
                 t={t}
                 idPrefix="desktop"
+                onChangeTableSpice={setTableSpice}
+                onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}
                 onIncrement={handleIncrement}
                 onDecrement={handleDecrement}
@@ -611,10 +717,13 @@ export default function App() {
                 selectedItems={selectedItems}
                 totalCount={totalCount}
                 totalCents={totalCents}
+                tableSpice={tableSpice}
                 details={details}
                 lang={lang}
                 t={t}
                 idPrefix="mobile"
+                onChangeTableSpice={setTableSpice}
+                onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}
                 onIncrement={handleIncrement}
                 onDecrement={handleDecrement}

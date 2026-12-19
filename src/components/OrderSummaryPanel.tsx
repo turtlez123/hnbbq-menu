@@ -8,12 +8,18 @@ import {
   Minus,
   Phone,
   Plus,
+  RotateCcw,
   Send,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
-import { RESTAURANT_INFO } from '../data/translations';
-import type { LanguageCode, OrderDetails, UiTranslation } from '../types/menu';
+import { RESTAURANT_INFO, SPICE_LEVEL_ICONS } from '../data/translations';
+import type {
+  LanguageCode,
+  OrderDetails,
+  SpiceLevel,
+  UiTranslation,
+} from '../types/menu';
 import {
   buildOrderMessage,
   buildTelegramShareUrl,
@@ -21,15 +27,19 @@ import {
   formatUsdFromCents,
   type SelectedLineItem,
 } from '../utils/orderFormat';
+import { TableSpiceSelector } from './SpiceSelector';
 
 interface OrderSummaryPanelProps {
   selectedItems: SelectedLineItem[];
   totalCount: number;
   totalCents: number;
+  tableSpice: SpiceLevel;
   details: OrderDetails;
   lang: LanguageCode;
   t: UiTranslation;
   idPrefix: string;
+  onChangeTableSpice: (level: SpiceLevel) => void;
+  onClearItemSpice: (id: string) => void;
   onUpdateDetails: (patch: Partial<OrderDetails>) => void;
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
@@ -40,10 +50,13 @@ export function OrderSummaryPanel({
   selectedItems,
   totalCount,
   totalCents,
+  tableSpice,
   details,
   lang,
   t,
   idPrefix,
+  onChangeTableSpice,
+  onClearItemSpice,
   onUpdateDetails,
   onIncrement,
   onDecrement,
@@ -69,6 +82,7 @@ export function OrderSummaryPanel({
     : buildOrderMessage({
         selectedItems,
         totalCents,
+        tableSpice,
         details,
         lang,
         t,
@@ -154,6 +168,16 @@ export function OrderSummaryPanel({
         )}
       </div>
 
+      {/* Whole-Table Spice Level Summary & Selector */}
+      <div className="rounded-2xl bg-white/[0.035] p-3 ring-1 ring-white/[0.08]">
+        <TableSpiceSelector
+          value={tableSpice}
+          onChange={onChangeTableSpice}
+          t={t}
+          compact
+        />
+      </div>
+
       {/* Selected items list or Empty state */}
       {isEmpty ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/12 bg-white/[0.02] px-5 py-8 text-center">
@@ -168,11 +192,11 @@ export function OrderSummaryPanel({
           </p>
         </div>
       ) : (
-        <div className="flex flex-col divide-y divide-white/[0.07] max-h-[310px] overflow-y-auto pr-1">
-          {selectedItems.map(({ item, quantity, lineTotalCents }) => (
+        <div className="flex flex-col divide-y divide-white/[0.07] max-h-[290px] overflow-y-auto pr-1">
+          {selectedItems.map(({ item, quantity, lineTotalCents, spiceOverride }) => (
             <div
               key={item.id}
-              className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+              className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-white leading-snug">
@@ -184,6 +208,23 @@ export function OrderSummaryPanel({
                 <p className="mt-0.5 text-xs text-slate-400 truncate">
                   {item.originalName}
                 </p>
+                {spiceOverride && (
+                  <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-orange-200">
+                    <span>
+                      {t.itemSpiceLabel}: {SPICE_LEVEL_ICONS[spiceOverride]}{' '}
+                      {t.spiceLevels[spiceOverride]}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onClearItemSpice(item.id)}
+                      aria-label={`${t.resetSpice}: ${item.names[lang]}`}
+                      title={t.resetSpice}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded bg-white/[0.07] text-slate-300 hover:bg-rose-500/25 hover:text-rose-200 cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
