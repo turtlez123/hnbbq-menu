@@ -117,4 +117,28 @@ export interface UiTranslation {
   spicyWarning: string;
   spiceLevels: Record<SpiceLevel, string>;
   categories: Record<CategoryId, string>;
+  payOnlineHeading: string;
+  khqrAccepted: string;
+  payeeLabel: string;
+  qrAltText: string;
+  saveQrButton: string;
+  totalToPayLabel: string;
+  paymentShowToggle: string;
+  paymentHideToggle: string;
+  paymentStepsTitle: string;
+  paymentSteps: [string, string, string, string];
+  uploadScreenshotLabel: string;
+  uploadScreenshotButton: string;
+  replaceScreenshot: string;
+  removeScreenshot: string;
+  screenshotAttachedBadge: string;
+  invalidImageError: string;
+  screenshotLocalNote: string;
+  shareOrderWithScreenshot: string;
+  uploadScreenshotReminder: string;
+  orderCopiedReminder: string;
+  downloadScreenshotButton: string;
+  copyOrderShort: string;
+  desktopAttachHint: string;
+  shareFallbackCopiedNotice: string;
 }

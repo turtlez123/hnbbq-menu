@@ -2,14 +2,17 @@ import { useEffect, useState } from 'react';
 import {
   Check,
   Copy,
+  Download,
   ExternalLink,
   Flame,
+  Info,
   MessageCircle,
   Minus,
   Phone,
   Plus,
   RotateCcw,
   Send,
+  Share2,
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
@@ -28,6 +31,7 @@ import {
   formatUsdFromCents,
   type SelectedLineItem,
 } from '../utils/orderFormat';
+import { AbaPaySection } from './AbaPaySection';
 import { OrderTypeSelector } from './OrderTypeSelector';
 import { TableSpiceSelector } from './SpiceSelector';
 
@@ -38,6 +42,7 @@ interface OrderSummaryPanelProps {
   orderType: OrderType;
   tableSpice: SpiceLevel;
   details: OrderDetails;
+  paymentScreenshot: File | null;
   lang: LanguageCode;
   t: UiTranslation;
   idPrefix: string;
@@ -45,9 +50,31 @@ interface OrderSummaryPanelProps {
   onChangeTableSpice: (level: SpiceLevel) => void;
   onClearItemSpice: (id: string) => void;
   onUpdateDetails: (patch: Partial<OrderDetails>) => void;
+  onSelectScreenshot: (file: File | null) => void;
   onIncrement: (id: string) => void;
   onDecrement: (id: string) => void;
   onClearOrder: () => void;
+}
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function OrderSummaryPanel({
@@ -57,6 +84,7 @@ export function OrderSummaryPanel({
   orderType,
   tableSpice,
   details,
+  paymentScreenshot,
   lang,
   t,
   idPrefix,
@@ -64,12 +92,14 @@ export function OrderSummaryPanel({
   onChangeTableSpice,
   onClearItemSpice,
   onUpdateDetails,
+  onSelectScreenshot,
   onIncrement,
   onDecrement,
   onClearOrder,
 }: OrderSummaryPanelProps) {
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const isEmpty = selectedItems.length === 0;
   const missingTableNumber =
@@ -86,6 +116,10 @@ export function OrderSummaryPanel({
     return () => window.clearTimeout(timer);
   }, [copied]);
 
+  useEffect(() => {
+    setShareFeedback(null);
+  }, [paymentScreenshot, lang]);
+
   const orderMessage = cannotSend
     ? ''
     : buildOrderMessage({
@@ -94,6 +128,7 @@ export function OrderSummaryPanel({
         orderType,
         tableSpice,
         details,
+        hasPaymentScreenshot: paymentScreenshot !== null,
         lang,
         t,
       });
@@ -101,26 +136,91 @@ export function OrderSummaryPanel({
   const telegramShareHref = cannotSend ? '' : buildTelegramShareUrl(orderMessage);
   const whatsappHref = cannotSend ? '' : buildWhatsAppUrl(orderMessage);
 
+  const supportsWebShare =
+    typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const canShareScreenshotFile = (() => {
+    if (
+      !supportsWebShare ||
+      typeof navigator.canShare !== 'function' ||
+      !paymentScreenshot
+    ) {
+      return false;
+    }
+    try {
+      return navigator.canShare({ files: [paymentScreenshot] });
+    } catch {
+      return false;
+    }
+  })();
+
   async function handleCopyOrder() {
     if (cannotSend) return;
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(orderMessage);
-      } else {
-        const textarea = document.createElement('textarea');
-        textarea.value = orderMessage;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.opacity = '0';
-        document.body.appendChild(textarea);
-        textarea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textarea);
+    const ok = await copyTextToClipboard(orderMessage);
+    setCopied(ok);
+  }
+
+  function handleDownloadScreenshot() {
+    if (!paymentScreenshot) return;
+    const url = URL.createObjectURL(paymentScreenshot);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = paymentScreenshot.name || 'aba-payment-screenshot.jpg';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async function handleShareOrderWithScreenshot() {
+    if (cannotSend) return;
+    setShareFeedback(null);
+
+    if (paymentScreenshot) {
+      if (canShareScreenshotFile) {
+        try {
+          await navigator.share({
+            title: t.orderMsgHeader,
+            text: orderMessage,
+            files: [paymentScreenshot],
+          });
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') {
+            return;
+          }
+          // Fall through to clipboard fallback if native file share fails
+        }
       }
-      setCopied(true);
-    } catch {
-      setCopied(false);
+
+      const ok = await copyTextToClipboard(orderMessage);
+      if (ok) setCopied(true);
+      setShareFeedback(t.shareFallbackCopiedNotice);
+      return;
     }
+
+    // No payment screenshot uploaded yet: gently remind, while still letting customer share or copy
+    if (supportsWebShare) {
+      setShareFeedback(t.uploadScreenshotReminder);
+      try {
+        await navigator.share({
+          title: t.orderMsgHeader,
+          text: orderMessage,
+        });
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          return;
+        }
+        const ok = await copyTextToClipboard(orderMessage);
+        if (ok) setCopied(true);
+        setShareFeedback(t.orderCopiedReminder);
+      }
+      return;
+    }
+
+    const ok = await copyTextToClipboard(orderMessage);
+    if (ok) setCopied(true);
+    setShareFeedback(t.orderCopiedReminder);
   }
 
   return (
@@ -377,6 +477,16 @@ export function OrderSummaryPanel({
         </div>
       </div>
 
+      {/* ABA PAY / KHQR Online Payment & Screenshot Upload */}
+      <AbaPaySection
+        totalCents={totalCents}
+        orderType={orderType}
+        screenshotFile={paymentScreenshot}
+        onSelectScreenshot={onSelectScreenshot}
+        t={t}
+        idPrefix={idPrefix}
+      />
+
       {/* Send Order Actions */}
       <div className="flex flex-col gap-2.5">
         {isEmpty ? (
@@ -392,12 +502,37 @@ export function OrderSummaryPanel({
           </p>
         ) : null}
 
-        {/* Primary: Send via Telegram */}
+        {/* Primary Share Action: Order + Payment Screenshot */}
+        <button
+          type="button"
+          onClick={handleShareOrderWithScreenshot}
+          disabled={cannotSend}
+          className={`flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl px-4 py-3 text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 ${
+            cannotSend
+              ? 'bg-white/[0.06] text-slate-500 ring-1 ring-white/[0.08] cursor-not-allowed'
+              : 'bg-gradient-to-r from-cyan-500 via-blue-600 to-fuchsia-600 text-white shadow-[0_0_28px_rgba(56,189,248,0.35),0_0_20px_rgba(217,70,239,0.25)] hover:brightness-110 active:scale-[0.99] cursor-pointer'
+          }`}
+        >
+          <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{t.shareOrderWithScreenshot}</span>
+        </button>
+
+        {shareFeedback && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl bg-amber-500/15 px-3 py-2.5 text-xs leading-relaxed text-amber-100 ring-1 ring-amber-400/35"
+          >
+            <Info className="mt-0.5 h-4 w-4 text-amber-300 shrink-0" aria-hidden="true" />
+            <span>{shareFeedback}</span>
+          </div>
+        )}
+
+        {/* Send via Telegram */}
         {cannotSend ? (
           <button
             type="button"
             disabled
-            className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-white/[0.06] px-4 py-3 text-sm font-semibold text-slate-500 ring-1 ring-white/[0.08] cursor-not-allowed whitespace-nowrap"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl bg-white/[0.05] px-4 py-2.5 text-sm font-semibold text-slate-500 ring-1 ring-white/[0.07] cursor-not-allowed whitespace-nowrap"
           >
             <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t.sendViaTelegram}</span>
@@ -407,7 +542,7 @@ export function OrderSummaryPanel({
             href={telegramShareHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-cyan-500 via-blue-600 to-fuchsia-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_0_28px_rgba(56,189,248,0.35),0_0_20px_rgba(217,70,239,0.25)] transition-all duration-150 hover:brightness-110 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 whitespace-nowrap"
+            className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-xl bg-sky-500/20 px-4 py-2.5 text-sm font-semibold text-sky-100 ring-1 ring-sky-400/45 shadow-[0_0_20px_rgba(56,189,248,0.16)] transition-all duration-150 hover:bg-sky-500/30 hover:text-white active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-sky-400 whitespace-nowrap"
           >
             <Send className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{t.sendViaTelegram}</span>
@@ -436,28 +571,56 @@ export function OrderSummaryPanel({
           </a>
         )}
 
-        {/* Copy Order Text fallback */}
-        <button
-          type="button"
-          onClick={handleCopyOrder}
-          disabled={cannotSend}
-          className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-cyan-400 ${
-            cannotSend
-              ? 'bg-white/[0.03] text-slate-500 ring-1 ring-white/[0.06] cursor-not-allowed'
-              : copied
-                ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/60 cursor-pointer'
-                : 'bg-white/[0.07] text-slate-200 ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-white cursor-pointer'
+        {/* Fallback actions: Download screenshot (when uploaded) + Copy order text */}
+        <div
+          className={`grid gap-2 ${
+            paymentScreenshot ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'
           }`}
         >
-          {copied ? (
-            <Check className="h-4 w-4 text-cyan-300 shrink-0" aria-hidden="true" />
-          ) : (
-            <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {paymentScreenshot && (
+            <button
+              type="button"
+              onClick={handleDownloadScreenshot}
+              className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-violet-500/20 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-violet-100 ring-1 ring-violet-400/40 transition-colors hover:bg-violet-500/30 hover:text-white cursor-pointer focus-visible:outline-2 focus-visible:outline-violet-400"
+            >
+              <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="truncate">{t.downloadScreenshotButton}</span>
+            </button>
           )}
-          <span className="truncate">
-            {copied ? t.copiedSuccess : t.copyOrderText}
-          </span>
-        </button>
+
+          <button
+            type="button"
+            onClick={handleCopyOrder}
+            disabled={cannotSend}
+            className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-medium transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-cyan-400 ${
+              cannotSend
+                ? 'bg-white/[0.03] text-slate-500 ring-1 ring-white/[0.06] cursor-not-allowed'
+                : copied
+                  ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/60 cursor-pointer'
+                  : 'bg-white/[0.07] text-slate-200 ring-1 ring-white/12 hover:bg-white/[0.13] hover:text-white cursor-pointer'
+            }`}
+          >
+            {copied ? (
+              <Check className="h-4 w-4 text-cyan-300 shrink-0" aria-hidden="true" />
+            ) : (
+              <Copy className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">
+              {copied
+                ? t.copiedSuccess
+                : paymentScreenshot
+                  ? t.copyOrderShort
+                  : t.copyOrderText}
+            </span>
+          </button>
+        </div>
+
+        {/* Concise guidance for browsers/web links where file auto-attach is unsupported */}
+        {(!canShareScreenshotFile && (paymentScreenshot !== null || orderType === 'online')) && (
+          <p className="rounded-xl bg-white/[0.03] px-3 py-2 text-[11px] leading-relaxed text-slate-400 ring-1 ring-white/[0.07]">
+            {t.desktopAttachHint}
+          </p>
+        )}
 
         {/* Direct Telegram @HNSOCHAN & Call 011 46 46 37 */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">

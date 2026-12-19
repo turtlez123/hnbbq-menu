@@ -167,6 +167,7 @@ export default function App() {
   const [selectedOnly, setSelectedOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [paymentScreenshot, setPaymentScreenshot] = useState<File | null>(null);
 
   const desktopOrderRef = useRef<HTMLElement>(null);
 
@@ -284,6 +285,7 @@ export default function App() {
   function handleClearOrder() {
     setQuantities({});
     setItemSpiceOverrides({});
+    setPaymentScreenshot(null);
     setSelectedOnly(false);
   }
 
@@ -708,7 +710,7 @@ export default function App() {
             aria-label={t.orderSummaryTitle}
             className="hidden lg:block lg:col-span-4 lg:sticky lg:top-6"
           >
-            <div className="rounded-3xl border border-violet-400/25 bg-[#0d1124]/85 p-5 backdrop-blur-2xl shadow-[0_16px_50px_rgba(0,0,0,0.55),0_0_40px_rgba(124,58,237,0.12)]">
+            <div className="max-h-[calc(100vh-3rem)] overflow-y-auto overscroll-contain rounded-3xl border border-violet-400/25 bg-[#0d1124]/85 p-5 backdrop-blur-2xl shadow-[0_16px_50px_rgba(0,0,0,0.55),0_0_40px_rgba(124,58,237,0.12)]">
               <OrderSummaryPanel
                 selectedItems={selectedItems}
                 totalCount={totalCount}
@@ -716,6 +718,7 @@ export default function App() {
                 orderType={orderType}
                 tableSpice={tableSpice}
                 details={details}
+                paymentScreenshot={paymentScreenshot}
                 lang={lang}
                 t={t}
                 idPrefix="desktop"
@@ -723,6 +726,7 @@ export default function App() {
                 onChangeTableSpice={setTableSpice}
                 onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}
+                onSelectScreenshot={setPaymentScreenshot}
                 onIncrement={handleIncrement}
                 onDecrement={handleDecrement}
                 onClearOrder={handleClearOrder}
@@ -773,7 +777,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-1">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[max(1.75rem,env(safe-area-inset-bottom))] pt-1">
               <OrderSummaryPanel
                 selectedItems={selectedItems}
                 totalCount={totalCount}
@@ -781,6 +785,7 @@ export default function App() {
                 orderType={orderType}
                 tableSpice={tableSpice}
                 details={details}
+                paymentScreenshot={paymentScreenshot}
                 lang={lang}
                 t={t}
                 idPrefix="mobile"
@@ -788,6 +793,7 @@ export default function App() {
                 onChangeTableSpice={setTableSpice}
                 onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}
+                onSelectScreenshot={setPaymentScreenshot}
                 onIncrement={handleIncrement}
                 onDecrement={handleDecrement}
                 onClearOrder={handleClearOrder}

@@ -1,4 +1,5 @@
 import {
+  ABA_PAY_INFO,
   RESTAURANT_INFO,
   SPICE_LEVEL_ICONS,
   UI_TRANSLATIONS,
@@ -67,16 +68,26 @@ export function buildOrderMessage(params: {
   orderType: 'table' | 'online';
   tableSpice: SpiceLevel;
   details: OrderDetails;
+  hasPaymentScreenshot: boolean;
   lang: LanguageCode;
   t: UiTranslation;
 }): string {
-  const { selectedItems, totalCents, orderType, tableSpice, details, lang, t } =
-    params;
+  const {
+    selectedItems,
+    totalCents,
+    orderType,
+    tableSpice,
+    details,
+    hasPaymentScreenshot,
+    lang,
+    t,
+  } = params;
 
   const trimmedName = details.customerName.trim();
   const trimmedPhone = details.customerPhone.trim();
   const trimmedTable = details.tableNumber.trim();
   const trimmedNotes = details.notes.trim();
+  const formattedTotal = formatUsdFromCents(totalCents);
 
   const lines: string[] = [
     t.orderMsgHeader,
@@ -105,7 +116,14 @@ export function buildOrderMessage(params: {
   }
 
   lines.push('------------------------------');
-  lines.push(`${t.orderMsgTotal}: ${formatUsdFromCents(totalCents)} USD`);
+  lines.push(`${t.orderMsgTotal}: ${formattedTotal} USD`);
+  lines.push('');
+  lines.push('Payment: ABA PAY (KHQR)');
+  lines.push(`Payee: ${ABA_PAY_INFO.payeeName}`);
+  lines.push(`Amount to pay: ${formattedTotal}`);
+  lines.push(
+    `Payment screenshot: ${hasPaymentScreenshot ? 'attached' : 'not attached'}`
+  );
 
   if (trimmedName || trimmedPhone || trimmedNotes) {
     lines.push('');
