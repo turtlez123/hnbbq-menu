@@ -43,23 +43,54 @@ export function formatSpiceForKitchen(
   return `${enLabel} (${icon}) [${localizedLabel}]`;
 }
 
+export function formatOrderTypeForKitchen(
+  orderType: 'table' | 'online',
+  lang: LanguageCode
+): string {
+  const enLabel =
+    orderType === 'table'
+      ? UI_TRANSLATIONS.en.orderTypeTable
+      : UI_TRANSLATIONS.en.orderTypeOnline;
+  if (lang === 'en') {
+    return enLabel;
+  }
+  const localizedLabel =
+    orderType === 'table'
+      ? UI_TRANSLATIONS[lang].orderTypeTable
+      : UI_TRANSLATIONS[lang].orderTypeOnline;
+  return `${enLabel} [${localizedLabel}]`;
+}
+
 export function buildOrderMessage(params: {
   selectedItems: SelectedLineItem[];
   totalCents: number;
+  orderType: 'table' | 'online';
   tableSpice: SpiceLevel;
   details: OrderDetails;
   lang: LanguageCode;
   t: UiTranslation;
 }): string {
-  const { selectedItems, totalCents, tableSpice, details, lang, t } = params;
+  const { selectedItems, totalCents, orderType, tableSpice, details, lang, t } =
+    params;
+
+  const trimmedName = details.customerName.trim();
+  const trimmedPhone = details.customerPhone.trim();
+  const trimmedTable = details.tableNumber.trim();
+  const trimmedNotes = details.notes.trim();
 
   const lines: string[] = [
     t.orderMsgHeader,
     `Tel: ${RESTAURANT_INFO.phoneDisplay} | Telegram: ${RESTAURANT_INFO.telegramHandle}`,
-    `Table Spice Level: ${formatSpiceForKitchen(tableSpice, lang)}`,
-    '------------------------------',
-    `${t.orderMsgItems}:`,
+    `Order type: ${formatOrderTypeForKitchen(orderType, lang)}`,
   ];
+
+  if (orderType === 'table' && trimmedTable) {
+    lines.push(`Table: ${trimmedTable}`);
+  }
+
+  lines.push(`Table Spice Level: ${formatSpiceForKitchen(tableSpice, lang)}`);
+  lines.push('------------------------------');
+  lines.push(`${t.orderMsgItems}:`);
 
   for (const { item, quantity, lineTotalCents, spiceOverride } of selectedItems) {
     const displayName = item.names[lang];
@@ -76,14 +107,10 @@ export function buildOrderMessage(params: {
   lines.push('------------------------------');
   lines.push(`${t.orderMsgTotal}: ${formatUsdFromCents(totalCents)} USD`);
 
-  const trimmedName = details.customerName.trim();
-  const trimmedTable = details.tableNumber.trim();
-  const trimmedNotes = details.notes.trim();
-
-  if (trimmedName || trimmedTable || trimmedNotes) {
+  if (trimmedName || trimmedPhone || trimmedNotes) {
     lines.push('');
     if (trimmedName) lines.push(`${t.orderMsgCustomer}: ${trimmedName}`);
-    if (trimmedTable) lines.push(`${t.orderMsgTable}: ${trimmedTable}`);
+    if (trimmedPhone) lines.push(`${t.orderMsgPhone}: ${trimmedPhone}`);
     if (trimmedNotes) lines.push(`${t.orderMsgNotes}: ${trimmedNotes}`);
   }
 

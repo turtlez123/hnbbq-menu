@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, Minus, Plus, RotateCcw } from 'lucide-react';
+import { ChevronDown, Flame, Minus, Plus, RotateCcw } from 'lucide-react';
 import {
   SPICE_LEVEL_ICONS,
   SPICE_LEVEL_ORDER,
@@ -34,6 +34,7 @@ export function MenuItemCard({
   onChangeSpice,
 }: MenuItemCardProps) {
   const [spiceMenuOpen, setSpiceMenuOpen] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   const translatedName = item.names[lang];
   const isSelected = quantity > 0;
@@ -47,34 +48,54 @@ export function MenuItemCard({
 
   return (
     <article
-      className={`group relative flex flex-col justify-between gap-3.5 rounded-2xl p-4 backdrop-blur-xl transition-all duration-150 ${
+      className={`group relative flex flex-col justify-between gap-3.5 rounded-2xl p-3.5 sm:p-4 backdrop-blur-xl transition-all duration-150 ${
         isSelected
           ? 'bg-[#141936]/85 ring-1 ring-cyan-400/55 shadow-[0_0_28px_rgba(56,189,248,0.16),0_0_16px_rgba(217,70,239,0.12)]'
           : 'bg-[#0e1226]/75 ring-1 ring-white/[0.09] hover:bg-[#121731]/85 hover:ring-violet-400/35'
       }`}
     >
-      {/* Top row: Translated title (+ Spicy warning if inherently spicy) + Staff original menu subtitle */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[15px] sm:text-base font-semibold leading-snug tracking-[0.01em] text-white">
-            <span>{translatedName}</span>
-            {item.isSpicy && (
-              <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-semibold text-orange-300 whitespace-nowrap">
-                <span aria-hidden="true">🌶️</span>
-                <span>{t.spicyWarning}</span>
-              </span>
-            )}
-          </h3>
-          <p className="mt-1 text-xs sm:text-[13px] font-medium text-slate-400 tracking-[0.01em]">
-            {item.originalName}
-          </p>
+      {/* Top row: Dish photo thumbnail + Translated title (+ Spicy warning) + Staff original menu subtitle + Unit price */}
+      <div className="flex items-start gap-3">
+        <div className="relative h-[72px] w-[90px] sm:h-[78px] sm:w-[98px] shrink-0 overflow-hidden rounded-xl bg-[#090d1f] ring-1 ring-white/12">
+          {imgFailed ? (
+            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-600/25 via-violet-600/20 to-orange-500/25">
+              <Flame className="h-5 w-5 text-orange-300/80" aria-hidden="true" />
+            </div>
+          ) : (
+            <img
+              src={item.imageUrl}
+              alt={`${item.names.en} (${item.originalName})`}
+              loading="lazy"
+              decoding="async"
+              referrerPolicy="no-referrer"
+              onError={() => setImgFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+            />
+          )}
         </div>
 
-        {/* Unit Price */}
-        <div className="shrink-0 text-right">
-          <span className="font-price text-base sm:text-[17px] font-semibold text-cyan-300">
-            {formatUsd(item.priceUsd)}
-          </span>
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[15px] sm:text-base font-semibold leading-snug tracking-[0.01em] text-white">
+              <span>{translatedName}</span>
+              {item.isSpicy && (
+                <span className="ml-1.5 inline-flex items-center gap-0.5 align-middle text-xs font-semibold text-orange-300 whitespace-nowrap">
+                  <span aria-hidden="true">🌶️</span>
+                  <span>{t.spicyWarning}</span>
+                </span>
+              )}
+            </h3>
+            <p className="mt-1 text-xs sm:text-[13px] font-medium text-slate-400 tracking-[0.01em] truncate">
+              {item.originalName}
+            </p>
+          </div>
+
+          {/* Unit Price */}
+          <div className="shrink-0 text-right">
+            <span className="font-price text-[15px] sm:text-[17px] font-semibold text-cyan-300">
+              {formatUsd(item.priceUsd)}
+            </span>
+          </div>
         </div>
       </div>
 

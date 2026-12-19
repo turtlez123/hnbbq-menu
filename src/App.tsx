@@ -12,6 +12,7 @@ import {
 } from './components/LanguageSwitcher';
 import { MenuItemCard } from './components/MenuItemCard';
 import { OrderSummaryPanel } from './components/OrderSummaryPanel';
+import { OrderTypeSelector } from './components/OrderTypeSelector';
 import { TableSpiceSelector } from './components/SpiceSelector';
 import { StickyBottomBar } from './components/StickyBottomBar';
 import { MENU_ITEMS } from './data/menuItems';
@@ -26,6 +27,7 @@ import type {
   LanguageCode,
   MenuItem,
   OrderDetails,
+  OrderType,
   SpiceLevel,
 } from './types/menu';
 import { priceToCents, type SelectedLineItem } from './utils/orderFormat';
@@ -34,6 +36,7 @@ const STORAGE_KEYS = {
   lang: 'bbq_menu_lang_v1',
   quantities: 'bbq_menu_quantities_v1',
   details: 'bbq_menu_order_details_v1',
+  orderType: 'bbq_menu_order_type_v1',
   tableSpice: 'bbq_menu_table_spice_v1',
   itemSpices: 'bbq_menu_item_spices_v1',
 } as const;
@@ -90,16 +93,31 @@ function loadSavedQuantities(): Record<string, number> {
 function loadSavedDetails(): OrderDetails {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEYS.details);
-    if (!raw) return { customerName: '', tableNumber: '', notes: '' };
+    if (!raw) {
+      return { customerName: '', customerPhone: '', tableNumber: '', notes: '' };
+    }
     const parsed = JSON.parse(raw) as Partial<OrderDetails>;
     return {
       customerName: typeof parsed.customerName === 'string' ? parsed.customerName : '',
+      customerPhone: typeof parsed.customerPhone === 'string' ? parsed.customerPhone : '',
       tableNumber: typeof parsed.tableNumber === 'string' ? parsed.tableNumber : '',
       notes: typeof parsed.notes === 'string' ? parsed.notes : '',
     };
   } catch {
-    return { customerName: '', tableNumber: '', notes: '' };
+    return { customerName: '', customerPhone: '', tableNumber: '', notes: '' };
   }
+}
+
+function loadSavedOrderType(): OrderType {
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEYS.orderType);
+    if (saved === 'table' || saved === 'online') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'table';
 }
 
 function loadSavedTableSpice(): SpiceLevel {
@@ -140,6 +158,7 @@ export default function App() {
   const [lang, setLang] = useState<LanguageCode>(loadSavedLanguage);
   const [quantities, setQuantities] = useState<Record<string, number>>(loadSavedQuantities);
   const [details, setDetails] = useState<OrderDetails>(loadSavedDetails);
+  const [orderType, setOrderType] = useState<OrderType>(loadSavedOrderType);
   const [tableSpice, setTableSpice] = useState<SpiceLevel>(loadSavedTableSpice);
   const [itemSpiceOverrides, setItemSpiceOverrides] = useState<
     Record<string, SpiceLevel>
@@ -178,6 +197,14 @@ export default function App() {
       // Ignore storage write errors
     }
   }, [details]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.orderType, orderType);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [orderType]);
 
   useEffect(() => {
     try {
@@ -474,13 +501,45 @@ export default function App() {
               />
             </div>
 
-            {/* Whole-Table Spice Level Selector */}
-            <div className="border-t border-white/[0.08] pt-4">
-              <TableSpiceSelector
-                value={tableSpice}
-                onChange={setTableSpice}
-                t={t}
-              />
+            {/* Order Type + Table Number & Whole-Table Spice Controls */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 border-t border-white/[0.08] pt-4">
+              <div className="lg:col-span-5 flex flex-col gap-3">
+                <OrderTypeSelector
+                  value={orderType}
+                  onChange={setOrderType}
+                  t={t}
+                />
+                {orderType === 'table' && (
+                  <div className="flex items-center gap-2.5">
+                    <label
+                      htmlFor="hero-table-number"
+                      className="text-xs font-semibold text-cyan-200 whitespace-nowrap shrink-0"
+                    >
+                      {t.tableNumberLabel}
+                    </label>
+                    <input
+                      id="hero-table-number"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      value={details.tableNumber}
+                      onChange={(e) =>
+                        handleUpdateDetails({ tableNumber: e.target.value })
+                      }
+                      placeholder={t.tableNumberPlaceholder}
+                      className="min-h-[42px] w-full max-w-[160px] rounded-xl border border-white/15 bg-[#090c1a]/90 px-3 py-1.5 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-cyan-400/70 focus:outline-none focus:ring-2 focus:ring-cyan-400/25"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-7">
+                <TableSpiceSelector
+                  value={tableSpice}
+                  onChange={setTableSpice}
+                  t={t}
+                />
+              </div>
             </div>
           </div>
         </section>
@@ -654,11 +713,13 @@ export default function App() {
                 selectedItems={selectedItems}
                 totalCount={totalCount}
                 totalCents={totalCents}
+                orderType={orderType}
                 tableSpice={tableSpice}
                 details={details}
                 lang={lang}
                 t={t}
                 idPrefix="desktop"
+                onChangeOrderType={setOrderType}
                 onChangeTableSpice={setTableSpice}
                 onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}
@@ -717,11 +778,13 @@ export default function App() {
                 selectedItems={selectedItems}
                 totalCount={totalCount}
                 totalCents={totalCents}
+                orderType={orderType}
                 tableSpice={tableSpice}
                 details={details}
                 lang={lang}
                 t={t}
                 idPrefix="mobile"
+                onChangeOrderType={setOrderType}
                 onChangeTableSpice={setTableSpice}
                 onClearItemSpice={handleClearItemSpice}
                 onUpdateDetails={handleUpdateDetails}

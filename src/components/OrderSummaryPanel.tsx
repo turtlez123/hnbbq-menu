@@ -17,6 +17,7 @@ import { RESTAURANT_INFO, SPICE_LEVEL_ICONS } from '../data/translations';
 import type {
   LanguageCode,
   OrderDetails,
+  OrderType,
   SpiceLevel,
   UiTranslation,
 } from '../types/menu';
@@ -27,17 +28,20 @@ import {
   formatUsdFromCents,
   type SelectedLineItem,
 } from '../utils/orderFormat';
+import { OrderTypeSelector } from './OrderTypeSelector';
 import { TableSpiceSelector } from './SpiceSelector';
 
 interface OrderSummaryPanelProps {
   selectedItems: SelectedLineItem[];
   totalCount: number;
   totalCents: number;
+  orderType: OrderType;
   tableSpice: SpiceLevel;
   details: OrderDetails;
   lang: LanguageCode;
   t: UiTranslation;
   idPrefix: string;
+  onChangeOrderType: (type: OrderType) => void;
   onChangeTableSpice: (level: SpiceLevel) => void;
   onClearItemSpice: (id: string) => void;
   onUpdateDetails: (patch: Partial<OrderDetails>) => void;
@@ -50,11 +54,13 @@ export function OrderSummaryPanel({
   selectedItems,
   totalCount,
   totalCents,
+  orderType,
   tableSpice,
   details,
   lang,
   t,
   idPrefix,
+  onChangeOrderType,
   onChangeTableSpice,
   onClearItemSpice,
   onUpdateDetails,
@@ -66,6 +72,9 @@ export function OrderSummaryPanel({
   const [copied, setCopied] = useState(false);
 
   const isEmpty = selectedItems.length === 0;
+  const missingTableNumber =
+    orderType === 'table' && details.tableNumber.trim() === '';
+  const cannotSend = isEmpty || missingTableNumber;
 
   useEffect(() => {
     if (isEmpty) setConfirmingClear(false);
@@ -77,22 +86,23 @@ export function OrderSummaryPanel({
     return () => window.clearTimeout(timer);
   }, [copied]);
 
-  const orderMessage = isEmpty
+  const orderMessage = cannotSend
     ? ''
     : buildOrderMessage({
         selectedItems,
         totalCents,
+        orderType,
         tableSpice,
         details,
         lang,
         t,
       });
 
-  const telegramShareHref = isEmpty ? '' : buildTelegramShareUrl(orderMessage);
-  const whatsappHref = isEmpty ? '' : buildWhatsAppUrl(orderMessage);
+  const telegramShareHref = cannotSend ? '' : buildTelegramShareUrl(orderMessage);
+  const whatsappHref = cannotSend ? '' : buildWhatsAppUrl(orderMessage);
 
   async function handleCopyOrder() {
-    if (isEmpty) return;
+    if (cannotSend) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(orderMessage);
@@ -166,6 +176,16 @@ export function OrderSummaryPanel({
             )}
           </div>
         )}
+      </div>
+
+      {/* Order Type Selector (Table order vs Online order) */}
+      <div className="rounded-2xl bg-white/[0.035] p-3 ring-1 ring-white/[0.08]">
+        <OrderTypeSelector
+          value={orderType}
+          onChange={onChangeOrderType}
+          t={t}
+          compact
+        />
       </div>
 
       {/* Whole-Table Spice Level Summary & Selector */}
@@ -269,8 +289,37 @@ export function OrderSummaryPanel({
         </div>
       </div>
 
-      {/* Optional customer details */}
+      {/* Customer details: Table number (required for Table order) + Name / Phone / Notes */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {orderType === 'table' && (
+          <div>
+            <label
+              htmlFor={`${idPrefix}-table-number`}
+              className="mb-1.5 block text-xs font-semibold text-cyan-200"
+            >
+              {t.tableNumberLabel}
+            </label>
+            <input
+              id={`${idPrefix}-table-number`}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={details.tableNumber}
+              onChange={(e) =>
+                onUpdateDetails({ tableNumber: e.target.value })
+              }
+              placeholder={t.tableNumberPlaceholder}
+              required
+              aria-invalid={!isEmpty && missingTableNumber}
+              className={`min-h-[44px] w-full rounded-xl border bg-[#090c1a]/90 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus:outline-none focus:ring-2 ${
+                !isEmpty && missingTableNumber
+                  ? 'border-orange-400/70 focus:border-orange-400 focus:ring-orange-400/25'
+                  : 'border-white/12 focus:border-cyan-400/65 focus:ring-cyan-400/25'
+              }`}
+            />
+          </div>
+        )}
+
         <div>
           <label
             htmlFor={`${idPrefix}-customer-name`}
@@ -288,22 +337,27 @@ export function OrderSummaryPanel({
           />
         </div>
 
-        <div>
-          <label
-            htmlFor={`${idPrefix}-table-number`}
-            className="mb-1.5 block text-xs font-medium text-slate-300"
-          >
-            {t.tableNumberLabel}
-          </label>
-          <input
-            id={`${idPrefix}-table-number`}
-            type="text"
-            value={details.tableNumber}
-            onChange={(e) => onUpdateDetails({ tableNumber: e.target.value })}
-            placeholder={t.tableNumberPlaceholder}
-            className="min-h-[44px] w-full rounded-xl border border-white/12 bg-[#090c1a]/90 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-cyan-400/65 focus:outline-none focus:ring-2 focus:ring-cyan-400/25"
-          />
-        </div>
+        {orderType === 'online' && (
+          <div>
+            <label
+              htmlFor={`${idPrefix}-customer-phone`}
+              className="mb-1.5 block text-xs font-medium text-slate-300"
+            >
+              {t.customerPhoneLabel}
+            </label>
+            <input
+              id={`${idPrefix}-customer-phone`}
+              type="tel"
+              inputMode="tel"
+              value={details.customerPhone}
+              onChange={(e) =>
+                onUpdateDetails({ customerPhone: e.target.value })
+              }
+              placeholder={t.customerPhonePlaceholder}
+              className="min-h-[44px] w-full rounded-xl border border-white/12 bg-[#090c1a]/90 px-3.5 py-2 text-sm text-white placeholder:text-slate-500 transition-colors focus:border-cyan-400/65 focus:outline-none focus:ring-2 focus:ring-cyan-400/25"
+            />
+          </div>
+        )}
 
         <div className="sm:col-span-2">
           <label
@@ -325,14 +379,21 @@ export function OrderSummaryPanel({
 
       {/* Send Order Actions */}
       <div className="flex flex-col gap-2.5">
-        {isEmpty && (
+        {isEmpty ? (
           <p className="text-center text-xs font-medium text-orange-300/90">
             {t.addItemsHint}
           </p>
-        )}
+        ) : missingTableNumber ? (
+          <p
+            role="alert"
+            className="text-center text-xs font-medium text-orange-300"
+          >
+            {t.tableNumberRequiredHint}
+          </p>
+        ) : null}
 
         {/* Primary: Send via Telegram */}
-        {isEmpty ? (
+        {cannotSend ? (
           <button
             type="button"
             disabled
@@ -354,7 +415,7 @@ export function OrderSummaryPanel({
         )}
 
         {/* WhatsApp Send Button */}
-        {isEmpty ? (
+        {cannotSend ? (
           <button
             type="button"
             disabled
@@ -379,9 +440,9 @@ export function OrderSummaryPanel({
         <button
           type="button"
           onClick={handleCopyOrder}
-          disabled={isEmpty}
+          disabled={cannotSend}
           className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-150 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-cyan-400 ${
-            isEmpty
+            cannotSend
               ? 'bg-white/[0.03] text-slate-500 ring-1 ring-white/[0.06] cursor-not-allowed'
               : copied
                 ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/60 cursor-pointer'

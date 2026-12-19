@@ -33,6 +33,8 @@ export type SpiceLevel =
   | 'hot'
   | 'extra_hot';
 
+export type OrderType = 'table' | 'online';
+
 export interface MenuItem {
   id: string;
   category: Exclude<CategoryId, 'all'>;
@@ -40,6 +42,8 @@ export interface MenuItem {
   originalName: string;
   /** Exact price in USD as shown on the photo */
   priceUsd: number;
+  /** Local photo URL (cropped from menu pages or representative beverage photo) */
+  imageUrl: string;
   /** True only for dishes inherently chili/spicy in their printed name/recipe */
   isSpicy?: boolean;
   /** Menu item translated into all 10 tourist languages */
@@ -48,6 +52,7 @@ export interface MenuItem {
 
 export interface OrderDetails {
   customerName: string;
+  customerPhone: string;
   tableNumber: string;
   notes: string;
 }
@@ -72,10 +77,16 @@ export interface UiTranslation {
   closeDrawer: string;
   emptyOrderTitle: string;
   emptyOrderHint: string;
+  orderTypeLabel: string;
+  orderTypeOnline: string;
+  orderTypeTable: string;
   customerNameLabel: string;
   customerNamePlaceholder: string;
+  customerPhoneLabel: string;
+  customerPhonePlaceholder: string;
   tableNumberLabel: string;
   tableNumberPlaceholder: string;
+  tableNumberRequiredHint: string;
   notesLabel: string;
   notesPlaceholder: string;
   clearOrder: string;
@@ -93,6 +104,7 @@ export interface UiTranslation {
   orderMsgItems: string;
   orderMsgTotal: string;
   orderMsgCustomer: string;
+  orderMsgPhone: string;
   orderMsgTable: string;
   orderMsgNotes: string;
   decreaseQty: string;

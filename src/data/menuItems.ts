@@ -7,7 +7,20 @@ import type { MenuItem } from '../types/menu';
  * Left column: items 1–26
  * Right column: items 27–52
  */
-export const MENU_ITEMS: MenuItem[] = [
+const DRINK_IMAGE_OVERRIDES: Record<string, string> = {
+  'tiger-beer': '/images/menu/drink-beer-bottle.jpg',
+  'angkor-beer-bottle': '/images/menu/drink-beer-bottle.jpg',
+  'anchor-beer': '/images/menu/drink-beer-bottle.jpg',
+  'hanuman-beer': '/images/menu/drink-beer-mug.jpg',
+  'ganzberg-beer': '/images/menu/drink-beer-mug.jpg',
+  'cambodia-beer': '/images/menu/drink-beer-mug.jpg',
+  'mineral-water': '/images/menu/drink-mineral-water.jpg',
+  'local-cola': '/images/menu/drink-iced-cola.jpg',
+  'sting-energy': '/images/menu/drink-red-energy.jpg',
+  'lemon-tea': '/images/menu/drink-lemon-tea.jpg',
+};
+
+const RAW_MENU_ITEMS: Omit<MenuItem, 'imageUrl'>[] = [
   // =========================================================
   // LEFT COLUMN (1–26)
   // =========================================================
@@ -954,3 +967,8 @@ export const MENU_ITEMS: MenuItem[] = [
     },
   },
 ];
+
+export const MENU_ITEMS: MenuItem[] = RAW_MENU_ITEMS.map((item) => ({
+  ...item,
+  imageUrl: DRINK_IMAGE_OVERRIDES[item.id] ?? `/images/menu/${item.id}.jpg`,
+}));
